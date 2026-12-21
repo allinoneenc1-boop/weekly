@@ -160,7 +160,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
   <div class="cols">
     <section class="card col report" id="colReport">
-      <header><h2>주간 보고</h2><p>누구나 미리 작성</p><button class="btn primary" data-add="report">+ 보고 추가</button></header>
+      <header><h2>주간 이슈</h2><p>누구나 미리 작성</p><button class="btn primary" data-add="report">+ 이슈 추가</button></header>
       <div class="list" id="listReport"></div>
     </section>
     <section class="card col agenda" id="colAgenda">
@@ -246,6 +246,10 @@ function pad(n){return n<10?'0'+n:''+n}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function parseId(id){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(id||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null}
 function korDate(id){var d=parseId(id);return d?d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+DAYS[d.getDay()]+'요일)':id}
+function fmtD(t){return /^\d{4}-\d{2}-\d{2}$/.test(t||'')?shortDate(t):(t||'')}
+function reportLabel(it){return fmtD(it.title)+(it.author?' · '+it.author:'')}
+function itemTitle(it){return it.side==='report'?fmtD(it.title):it.title}
+var TEAMS=['전략기획팀','영업지원팀','경영지원팀','공사부','중국지사'];
 function shortDate(id){var d=parseId(id);return d?(d.getMonth()+1)+'/'+d.getDate()+'('+DAYS[d.getDay()]+')':id}
 function upcomingTuesday(){var d=new Date();d.setHours(0,0,0,0);var add=(2-d.getDay()+7)%7;d.setDate(d.getDate()+add);return ymd(d)}
 function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on')},2600)}
@@ -366,7 +370,7 @@ function render(){
   ['report','agenda'].forEach(function(side){
     var list=$(side==='report'?'#listReport':'#listAgenda');list.textContent='';
     var items=w.items.filter(function(i){return i.side===side});
-    if(!items.length)list.appendChild(h('div',{class:'empty'},side==='report'?'아직 등록된 보고가 없습니다. 미리 작성해 두세요.':'아직 등록된 안건이 없습니다.'));
+    if(!items.length)list.appendChild(h('div',{class:'empty'},side==='report'?'아직 등록된 이슈가 없습니다. 미리 작성해 두세요.':'아직 등록된 안건이 없습니다.'));
     items.forEach(function(it,n){list.appendChild(itemCard(it,n,items.length,side,locked))});
   });
   document.querySelectorAll('[data-add]').forEach(function(b){b.disabled=locked});
@@ -406,8 +410,8 @@ function renderPrev(){
   var rep=p.items.filter(function(i){return i.side==='report'}),ag=p.items.filter(function(i){return i.side==='agenda'});
   d.appendChild(h('summary',null,'지난 회의 확인 — '+korDate(p.weekId)));
   var body=h('div',{class:'prev-body'});
-  var l=h('div',null,h('h4',null,'주간 보고'));
-  var ol=h('ol');rep.forEach(function(i){ol.appendChild(h('li',null,i.title+(i.author?' ('+i.author+')':'')))});
+  var l=h('div',null,h('h4',null,'주간 이슈'));
+  var ol=h('ol');rep.forEach(function(i){ol.appendChild(h('li',null,reportLabel(i)))});
   l.appendChild(rep.length?ol:h('div',{class:'empty'},'기록 없음'));
   var r=h('div',null,h('h4',null,'주간 회의 안건 · 의결내용'));
   var ol2=h('ol');ag.forEach(function(i){var li=h('li',null,i.title);if(i.result)li.appendChild(h('span',{class:'r'},i.result));ol2.appendChild(li)});
@@ -418,7 +422,7 @@ function renderPrev(){
 }
 function itemCard(it,n,total,side,locked){
   var c=h('div',{class:'item'});
-  c.appendChild(h('div',{class:'hd'},h('span',{class:'no'},(n+1)+'.'),h('span',{class:'ti'},it.title||'(제목 없음)'),it.author?h('span',{class:'au'},it.author):null));
+  c.appendChild(h('div',{class:'hd'},h('span',{class:'no'},(n+1)+'.'),h('span',{class:'ti'},itemTitle(it)||'(제목 없음)'),it.author?h('span',{class:'au'},it.author):null));
   if(it.body){var b=h('div',{class:'bd'+(side==='agenda'?' pre':'')});fmtLines(it.body,b);c.appendChild(b)}
   if(side==='agenda'){
     var rs=h('div',{class:'rs'+(it.result?'':' none')},h('em',null,'의결내용'));
@@ -465,25 +469,27 @@ function delItem(it){
 function openItem(side,it){
   var d=$('#itemDlg'),rep=side==='report';
   S.editing={side:side,item:it||null};
-  $('#itemH').textContent=(it?'수정 — ':'새 ')+(rep?'주간 보고':'주간 회의 안건');
-  $('#authorLbl').textContent=rep?'작성자':'제안자';
-  $('#titleLbl').textContent=rep?'구분 · 제목':'안건 제목';
-  $('#bodyLbl').textContent=rep?'보고 내용':'사전 메모 (선택)';
+  $('#itemH').textContent=(it?'수정 — ':'새 ')+(rep?'주간 이슈':'주간 회의 안건');
+  $('#authorLbl').textContent=rep?'팀':'제안자';
+  $('#titleLbl').textContent=rep?'날짜':'안건 제목';
+  $('#bodyLbl').textContent=rep?'내용':'사전 메모 (선택)';
   $('#bodyHint').textContent=rep?'한 줄에 하나씩 쓰세요. “소제목: 내용” 형태로 쓰면 소제목이 굵게 표시됩니다.':'';
   $('#resultWrap').hidden=rep;
-  $('#fAuthor').value=it?it.author:(settings.name||'');
-  $('#fTitle').value=it?it.title:'';
+  $('#fAuthor').value=it?it.author:(rep?(settings.team||''):(settings.name||''));
+  var legacy=it&&rep&&!/^\d{4}-\d{2}-\d{2}$/.test(it.title||'');
+  $('#fTitle').type=(rep&&!legacy)?'date':'text';
+  $('#fTitle').value=it?it.title:(rep?ymd(new Date()):'');
   $('#fBody').value=it?it.body:'';
   $('#fResult').value=it?it.result:'';
   var dl=$('#authorList');dl.textContent='';
-  var seen={};(S.week?S.week.items:[]).forEach(function(i){if(i.author&&!seen[i.author]){seen[i.author]=1;dl.appendChild(h('option',{value:i.author}))}});
+  var seen={};(rep?TEAMS:[]).forEach(function(t){seen[t]=1;dl.appendChild(h('option',{value:t}))});(S.week?S.week.items:[]).forEach(function(i){if(i.side===side&&i.author&&!seen[i.author]){seen[i.author]=1;dl.appendChild(h('option',{value:i.author}))}});
   d.showModal();$('#fTitle').focus();
 }
 $('#itemCancel').onclick=function(){$('#itemDlg').close('cancel')};
 $('#itemForm').addEventListener('submit',function(ev){
   var e=S.editing,it=e.item;
   var payload={id:it?it.id:undefined,side:e.side,author:$('#fAuthor').value.trim(),title:$('#fTitle').value.trim(),body:$('#fBody').value,result:e.side==='agenda'?$('#fResult').value:''};
-  if(payload.author&&payload.author!==settings.name){settings.name=payload.author;saveSet(settings)}
+  if(payload.author){if(e.side==='report'){if(payload.author!==settings.team){settings.team=payload.author;saveSet(settings)}}else if(payload.author!==settings.name){settings.name=payload.author;saveSet(settings)}}
   var req={weekId:S.weekId,item:payload};if(it)req.baseUpdatedAt=it.updatedAt;
   api('upsertItem',req).then(function(r){
     if(r.error==='CONFLICT'){
@@ -551,14 +557,14 @@ function printDoc(){
   function section(title,cellL,cellR){
     root.appendChild(h('h2',null,title));
     var t=h('table'),n=Math.max(rep.length,ag.length,1);
-    t.appendChild(h('thead',null,h('tr',null,h('th',null,'주간 보고'),h('th',null,'주간 회의 안건'))));
+    t.appendChild(h('thead',null,h('tr',null,h('th',null,'주간 이슈'),h('th',null,'주간 회의 안건'))));
     var tb=h('tbody');
     for(var i=0;i<n;i++)tb.appendChild(h('tr',null,h('td',null,rep[i]?cellL(rep[i],i):null),h('td',null,ag[i]?cellR(ag[i],i):null)));
     t.appendChild(tb);root.appendChild(t);
   }
-  section('<안건>',function(it,i){return h('div',{class:'it'},h('span',{class:'t'},(i+1)+'. '+it.title),it.author?h('span',{class:'a'},'  ('+it.author+')'):null)},
-                   function(it,i){return h('div',{class:'it'},h('span',{class:'t'},(i+1)+'. '+it.title),it.author?h('span',{class:'a'},'  ('+it.author+')'):null)});
-  section('<의결내용>',function(it,i){var d=h('div',{class:'it'},h('div',{class:'t'},(i+1)+'. '+it.title));fmtLines(it.body,d);return d},
+  section('<안건>',function(it,i){return h('div',{class:'it'},h('span',{class:'t'},(i+1)+'. '+itemTitle(it)),it.author?h('span',{class:'a'},'  ('+it.author+')'):null)},
+                   function(it,i){return h('div',{class:'it'},h('span',{class:'t'},(i+1)+'. '+itemTitle(it)),it.author?h('span',{class:'a'},'  ('+it.author+')'):null)});
+  section('<의결내용>',function(it,i){var d=h('div',{class:'it'},h('div',{class:'t'},(i+1)+'. '+itemTitle(it)+(it.author?' · '+it.author:'')));fmtLines(it.body,d);return d},
                        function(it,i){var d=h('div',{class:'it'},h('div',{class:'t'},(i+1)+'. '+it.title));if(it.result)fmtLines(it.result,d);else d.appendChild(h('p',{class:'pending'},'[ ]'));return d});
   return root;
 }
@@ -583,10 +589,10 @@ function plainText(){
   var w=curWeek(),L=[];
   var rep=w.items.filter(function(i){return i.side==='report'}),ag=w.items.filter(function(i){return i.side==='agenda'});
   L.push('회의록','','일   자 : '+korDate(S.weekId),'장   소 : '+(w.place||'[ ]'),'시   간 : '+(w.time||'[ ]'),'참석자 : '+((w.attendees||[]).join(', ')||'[ ]'),'서   기 : '+(w.scribe||'[ ]'),'');
-  L.push('<안건>','','[주간 보고]');rep.forEach(function(i,n){L.push((n+1)+'. '+i.title)});
+  L.push('<안건>','','[주간 이슈]');rep.forEach(function(i,n){L.push((n+1)+'. '+reportLabel(i).replace(' · ',' '))});
   L.push('','[주간 회의 안건]');ag.forEach(function(i,n){L.push((n+1)+'. '+i.title)});
-  L.push('','<의결내용>','','[주간 보고]');
-  rep.forEach(function(i,n){L.push((n+1)+'. '+i.title);String(i.body||'').split(/\r?\n/).forEach(function(x){if(x.trim())L.push(x.trim())});L.push('')});
+  L.push('','<의결내용>','','[주간 이슈]');
+  rep.forEach(function(i,n){L.push((n+1)+'. '+reportLabel(i).replace(' · ',' '));String(i.body||'').split(/\r?\n/).forEach(function(x){if(x.trim())L.push(x.trim())});L.push('')});
   L.push('[주간 회의 안건]');
   ag.forEach(function(i,n){L.push((n+1)+'. '+i.title);var r=String(i.result||'').split(/\r?\n/).filter(function(x){return x.trim()});if(r.length)r.forEach(function(x){L.push(x.trim())});else L.push('[ ]');L.push('')});
   return L.join('\n');
