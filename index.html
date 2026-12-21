@@ -138,7 +138,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 e</small></h1>
+    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 f</small></h1>
     <select id="weekSel" class="week" aria-label="주차 선택"></select>
     <button class="btn" id="newWeek">+ 새 주차</button>
     <button class="btn" id="settingsBtn">설정</button>
@@ -480,7 +480,7 @@ function openItem(side,it){
   var d=$('#itemDlg'),rep=side==='report';
   S.editing={side:side,item:it||null};
   $('#itemH').textContent=(it?'수정 — ':'새 ')+(rep?'주간 보고':'금주 회의 안건');
-  $('#authorLbl').textContent=rep?'팀':'제안자';
+  $('#authorLbl').textContent=rep?'팀':'제안자/팀';
   $('#titleLbl').textContent=rep?'날짜':'안건 제목';
   $('#bodyLbl').textContent=rep?'내용':'사전 메모 (선택)';
   $('#bodyHint').textContent=rep?'한 줄에 하나씩 쓰세요. “소제목: 내용” 형태로 쓰면 소제목이 굵게 표시됩니다.':'';
@@ -492,7 +492,7 @@ function openItem(side,it){
   $('#fBody').value=it?it.body:'';
   $('#fResult').value=it?it.result:'';
   var dl=$('#authorList');dl.textContent='';
-  var seen={};(rep?TEAMS:[]).forEach(function(t){seen[t]=1;dl.appendChild(h('option',{value:t}))});(S.week?S.week.items:[]).forEach(function(i){if(i.side===side&&i.author&&!seen[i.author]){seen[i.author]=1;dl.appendChild(h('option',{value:i.author}))}});
+  var seen={};TEAMS.forEach(function(t){seen[t]=1;dl.appendChild(h('option',{value:t}))});(S.week?S.week.items:[]).forEach(function(i){if(i.side===side&&i.author&&!seen[i.author]){seen[i.author]=1;dl.appendChild(h('option',{value:i.author}))}});
   d.showModal();$('#fTitle').focus();
 }
 $('#itemCancel').onclick=function(){$('#itemDlg').close('cancel')};
