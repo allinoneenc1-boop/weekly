@@ -138,7 +138,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 d</small></h1>
+    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 e</small></h1>
     <select id="weekSel" class="week" aria-label="주차 선택"></select>
     <button class="btn" id="newWeek">+ 새 주차</button>
     <button class="btn" id="settingsBtn">설정</button>
@@ -355,12 +355,20 @@ function loadWeek(id){
   return api('getWeek',{weekId:id}).then(function(r){
     if(r.ok){S.week=r.week||blankWeek(id);syncOk()}
     return r;
-  }).then(function(r){return loadPrev().then(function(){return r})});
+  }).then(function(r){return loadPrev().then(function(){return r})}).then(function(r){return inheritMeta().then(function(){return r})});
 }
 function loadPrev(){
   var older=S.list.filter(function(w){return w.weekId<S.weekId})[0];
   if(!older){S.prev=null;return Promise.resolve()}
   return api('getWeek',{weekId:older.weekId}).then(function(r){S.prev=r.ok?r.week:null});
+}
+function inheritMeta(){
+  var w=S.week,p=S.prev;
+  if(!w||!p||w.status==='final'||(w.attendees||[]).length||!(p.attendees||[]).length)return Promise.resolve();
+  var meta={attendees:p.attendees.slice()};
+  if(!w.scribe&&p.scribe)meta.scribe=p.scribe;
+  if(!w.place&&p.place)meta.place=p.place;
+  return api('saveMeta',{weekId:S.weekId,meta:meta}).then(function(r){if(r.ok&&r.week)S.week=r.week});
 }
 function refreshAll(){return reloadList().then(function(){return loadWeek(S.weekId)}).then(render)}
 
