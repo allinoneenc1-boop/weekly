@@ -138,7 +138,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 f</small></h1>
+    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 g</small></h1>
     <select id="weekSel" class="week" aria-label="주차 선택"></select>
     <button class="btn" id="newWeek">+ 새 주차</button>
     <button class="btn" id="settingsBtn">설정</button>
@@ -264,7 +264,10 @@ function teamCode(){return settings.code||CFG.teamCode||''}
 function isRemote(){return !!(apiUrl()&&teamCode())}
 
 /* "소제목: 문장" → 소제목 굵게 */
-function fmtLines(text,parent){
+var NAME_RE=/\s*\((?:[가-힣]{2,4}\s)?(?:대표님|대표|팀장|부장|차장|대리|사원|주임|이사님|이사)(?:\s?(?:요청|의견|제안))?\)/g;
+function scrubNames(t){return String(t||'').replace(NAME_RE,'').replace(/[ \t]+([.,])/g,'$1')}
+function fmtLines(text,parent,scrub){
+  if(scrub)text=scrubNames(text);
   String(text||'').split(/\r?\n/).forEach(function(line){
     if(!line.trim())return;
     var p=h('p'),m=/^([^:：]{1,24})[:：]\s*(.*)$/.exec(line.trim());
@@ -572,14 +575,14 @@ function printDoc(){
   for(var i=0;i<n;i++){
     var L=null,R=null;
     if(pv[i]){L=h('div',{class:'it'},h('div',{class:'t'},(i+1)+'. '+pv[i].title))}
-    if(ag[i]){R=h('div',{class:'it'},h('span',{class:'t'},(i+1)+'. '+ag[i].title),ag[i].author?h('span',{class:'a'},'  ('+ag[i].author+')'):null)}
+    if(ag[i]){R=h('div',{class:'it'},h('span',{class:'t'},(i+1)+'. '+ag[i].title))}
     tb.appendChild(h('tr',null,h('td',null,L),h('td',null,R)));
   }
   t.appendChild(tb);root.appendChild(t);
   root.appendChild(h('h2',null,'<의결내용>'));
-  ag.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+it.title));if(it.result)fmtLines(it.result,d);else d.appendChild(h('p',{class:'pending'},'[ ]'));root.appendChild(d)});
+  ag.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+it.title));if(it.result)fmtLines(it.result,d,true);else d.appendChild(h('p',{class:'pending'},'[ ]'));root.appendChild(d)});
   if(!ag.length)root.appendChild(h('p',{class:'pending'},'[ ]'));
-  if(lg.length){root.appendChild(h('h2',null,'<주간 보고>'));lg.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+itemTitle(it)+(it.author?' · '+it.author:'')));fmtLines(it.body,d);root.appendChild(d)})}
+  if(lg.length){root.appendChild(h('h2',null,'<주간 보고>'));lg.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+itemTitle(it)));fmtLines(it.body,d,true);root.appendChild(d)})}
   return root;
 }
 function fileName(){var w=curWeek();return '회의록_'+S.weekId.replace(/-/g,'.')+(w.scribe?'_'+w.scribe.replace(/\(.*$/,''):'')+'.pdf'}
