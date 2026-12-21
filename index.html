@@ -107,7 +107,8 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pdoc .hdr{margin-bottom:12pt;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:7pt 2pt}
 .pdoc .hdr div{display:flex}
 .pdoc .hdr b{width:5.2em;flex:none;font-weight:600}
-.pdoc h2{font-size:12.5pt;margin:12pt 0 6pt}
+.pdoc h2{font-size:12.5pt;margin:12pt 0 6pt;break-after:avoid;page-break-after:avoid}
+.pdoc .keep{break-inside:avoid;page-break-inside:avoid}
 .pdoc table{width:100%;border-collapse:collapse;table-layout:fixed}
 .pdoc th{font-size:10.5pt;border-bottom:1px solid #000;border-top:1px solid #000;background:#f0f0f0;padding:4pt;text-align:center}
 .pdoc td{vertical-align:top;padding:4pt 7pt 6pt;width:50%;word-break:keep-all;overflow-wrap:anywhere}
@@ -138,7 +139,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 g</small></h1>
+    <h1>주간 보고 · 회의록<small>올인원E&amp;C 전략기획팀 · 버전 12-21 h</small></h1>
     <select id="weekSel" class="week" aria-label="주차 선택"></select>
     <button class="btn" id="newWeek">+ 새 주차</button>
     <button class="btn" id="settingsBtn">설정</button>
@@ -579,10 +580,10 @@ function printDoc(){
     tb.appendChild(h('tr',null,h('td',null,L),h('td',null,R)));
   }
   t.appendChild(tb);root.appendChild(t);
-  root.appendChild(h('h2',null,'<의결내용>'));
-  ag.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+it.title));if(it.result)fmtLines(it.result,d,true);else d.appendChild(h('p',{class:'pending'},'[ ]'));root.appendChild(d)});
+  var kh=h('div',{class:'keep'},h('h2',null,'<의결내용>'));root.appendChild(kh);
+  ag.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+it.title));if(it.result)fmtLines(it.result,d,true);else d.appendChild(h('p',{class:'pending'},'[ ]'));if(i===0)kh.appendChild(d);else root.appendChild(d)});
   if(!ag.length)root.appendChild(h('p',{class:'pending'},'[ ]'));
-  if(lg.length){root.appendChild(h('h2',null,'<주간 보고>'));lg.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+itemTitle(it)));fmtLines(it.body,d,true);root.appendChild(d)})}
+  if(lg.length){var kg=h('div',{class:'keep'},h('h2',null,'<주간 보고>'));root.appendChild(kg);lg.forEach(function(it,i){var d=h('div',{class:'it full'},h('div',{class:'t'},(i+1)+'. '+itemTitle(it)));fmtLines(it.body,d,true);if(i===0)kg.appendChild(d);else root.appendChild(d)})}
   return root;
 }
 function fileName(){var w=curWeek();return '회의록_'+S.weekId.replace(/-/g,'.')+(w.scribe?'_'+w.scribe.replace(/\(.*$/,''):'')+'.pdf'}
@@ -595,7 +596,7 @@ $('#pdfBtn').onclick=function(){
     return fontsReady.then(function(){
       return html2pdf().set({margin:[14,14,14,14],filename:fileName(),image:{type:'jpeg',quality:.96},
         html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},
-        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h2']}}).from(root).save();
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h2','.keep']}}).from(root).save();
     });
   }).then(function(){toast('PDF를 내려받았습니다.')},function(){toast('PDF를 만들지 못했습니다. ‘인쇄 · PDF(브라우저)’를 이용해 주세요.')})
   .then(function(){btn.disabled=false;btn.textContent='PDF 내려받기'});
