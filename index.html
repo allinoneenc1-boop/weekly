@@ -211,7 +211,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   <h3>설정</h3>
   <label>내 이름 (작성자 칸에 자동 입력)<input id="sName" maxlength="60" placeholder="예) 신은빈"></label>
   <label>공유 저장소 주소 (Apps Script 웹앱 URL)<input id="sApi" placeholder="https://script.google.com/macros/s/…/exec"></label>
-  <label>팀 코드<input id="sCode" type="password" autocomplete="off"></label>
+  <label>팀 코드 (보통 비워 두세요 — 이미 설정되어 있습니다)<input id="sCode" type="password" autocomplete="off"></label>
   <p class="hint" id="sHint">주소를 비워 두면 이 브라우저에만 저장되는 '미리보기' 모드로 동작합니다. 팀원과 함께 쓰려면 README의 순서대로 공유 저장소를 연결하세요.</p>
   <div class="row"><button type="button" class="btn" id="sTest">연결 테스트</button><span style="flex:1"></span><button type="button" class="btn" id="setCancel">닫기</button><button class="btn primary" value="ok">저장</button></div>
 </form></dialog>
@@ -227,7 +227,7 @@ dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 (function(){
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)};
-var CFG=Object.assign({apiUrl:''},window.WM_CONFIG||{});
+var CFG=Object.assign({apiUrl:'',teamCode:''},window.WM_CONFIG||{});
 var KEY_SET='wm_settings_v1', KEY_LOCAL='wm_local_v1';
 var DAYS=['일','월','화','수','목','금','토'];
 
@@ -252,8 +252,11 @@ function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');cl
 function loadSet(){try{return JSON.parse(localStorage.getItem(KEY_SET)||'{}')}catch(e){return {}}}
 function saveSet(s){try{localStorage.setItem(KEY_SET,JSON.stringify(s))}catch(e){}}
 var settings=loadSet();
+(function(){var m=/[#&]c=([^&]+)/.exec(location.hash||'');if(m){try{settings.code=decodeURIComponent(m[1]);saveSet(settings)}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();
 function apiUrl(){return (settings.apiUrl||CFG.apiUrl||'').trim()}
-function isRemote(){return !!(apiUrl()&&settings.code)}
+function teamCode(){return settings.code||CFG.teamCode||''}
+function isRemote(){return !!(apiUrl()&&teamCode())}
 
 /* "소제목: 문장" → 소제목 굵게 */
 function fmtLines(text,parent){
@@ -308,7 +311,7 @@ var Local={
 
 var Remote={
   call:function(op,r){
-    var body=Object.assign({op:op,code:settings.code,user:settings.name||''},r||{});
+    var body=Object.assign({op:op,code:teamCode(),user:settings.name||''},r||{});
     return fetch(apiUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'})
       .then(function(res){return res.json()});
   }
@@ -528,7 +531,7 @@ $('#setCancel').onclick=function(){$('#setDlg').close('cancel')};
 $('#sTest').onclick=function(){
   var prevS=Object.assign({},settings);
   settings.apiUrl=$('#sApi').value.trim();settings.code=$('#sCode').value;
-  if(!apiUrl()||!settings.code){toast('주소와 팀 코드를 모두 입력해 주세요.');settings=prevS;return}
+  if(!apiUrl()||!teamCode()){toast('주소와 팀 코드를 모두 입력해 주세요.');settings=prevS;return}
   Remote.call('ping').then(function(r){toast(r.ok?'연결되었습니다.':(r.message||'연결 실패'))},function(){toast('연결하지 못했습니다. 주소를 확인해 주세요.')}).then(function(){settings=prevS});
 };
 $('#setForm').addEventListener('submit',function(){
